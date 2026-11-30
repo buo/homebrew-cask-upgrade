@@ -50,9 +50,8 @@ module Bcu
       exit(outdated.length) if options.report_only
 
       if !options.interactive && !options.force_yes
-        printf "Do you want to upgrade %<count>d app%<s>s or enter [i]nteractive mode [y/i/N]? ",
-               count: outdated.length,
-               s:     (outdated.length > 1) ? "s" : ""
+        printf "Do you want to upgrade %<apps>s or enter [i]nteractive mode [y/i/N]? ",
+               apps: Utils.pluralize("app", outdated.length, include_count: true)
         input = $stdin.gets.strip
 
         if input.casecmp("i").zero?
@@ -94,14 +93,19 @@ module Bcu
       system cmd.to_s
     end
 
-    def include_mas_applications(installed)
+    # Kept as a separate method to keep `run_process` readable.
+    def include_mas_applications(installed) # rubocop:disable Homebrew/SingleUseMethod
       result = IO.popen(%w[mas list]).read
       mac_apps = result.split("\n")
 
       region = IO.popen(%w[mas config]).read.lines
                  .find { |l| l.start_with?("region") }.split.last.downcase
 
-      mas_outdated = mas_load_outdated
+      mas_outdated = {}
+      IO.popen(%w[mas outdated]).read.split("\n").each do |line|
+        outdated_app = parse_mas_app line
+        mas_outdated[outdated_app[:name]] = outdated_app[:new_version] if outdated_app[:new_version]
+      end
 
       mac_apps.each do |app|
         data = parse_mas_app app
@@ -128,7 +132,8 @@ module Bcu
       installed.sort_by! { |cask| cask[:token] }
     end
 
-    def to_upgrade_interactively(outdated, options, state_info)
+    # Kept as a separate method to keep `run_process` readable.
+    def to_upgrade_interactively(outdated, options, state_info) # rubocop:disable Homebrew/SingleUseMethod
       for_upgrade = []
       outdated.each do |app|
         formatting = Formatter.formatting_for_app(state_info, app, options)
@@ -165,7 +170,8 @@ module Bcu
           end
         end
       else
-        ohai "Upgrading #{apps[0][:token]} to #{apps[0][:version]}"
+        app = apps.first
+        ohai "Upgrading #{app[:token]} to #{app[:version]}"
       end
 
       result = install apps, options
@@ -174,14 +180,20 @@ module Bcu
       unless result[:successful].empty?
         ohai "Cleaning up old versions" if options.verbose
         result[:successful].each do |app|
-          installation_cleanup app unless app[:mas]
+          next if app[:mas]
+
+          # Remove the old versions.
+          app[:installed_versions].each do |version|
+            system "rm", "-rf", "#{CASKROOM}/#{app[:token]}/#{Shellwords.escape(version)}" if version != "latest"
+          end
         end
       end
 
       result
     end
 
-    def install(apps, options)
+    # Kept as a separate method to keep `upgrade` readable.
+    def install(apps, options) # rubocop:disable Homebrew/SingleUseMethod
       verbose_flag = options.verbose ? " --verbose" : ""
 
       # Split MAS and Homebrew apps
@@ -192,16 +204,13 @@ module Bcu
 
       unless brew_apps.empty?
         # Pre-fetch all casks in parallel to speed up downloads
-        brew_ids = brew_apps.map do |app|
-          app[:tap].nil? ? app[:token] : "#{app[:tap]}/#{app[:token]}"
-        end
+        brew_ids = brew_apps.map { |app| [app[:tap], app[:token]].compact.join("/") }
         fetch_cmd = "brew fetch --cask #{brew_ids.join(" ")}#{verbose_flag}"
         system fetch_cmd.to_s
 
         # Install each cask individually to handle partial failures
         # Successfully fetched casks will use the cache
-        brew_apps.each do |app|
-          brew_id = app[:tap].nil? ? app[:token] : "#{app[:tap]}/#{app[:token]}"
+        brew_apps.zip(brew_ids).each do |app, brew_id|
           brew_cmd = "brew reinstall #{options.install_options} #{brew_id} --force#{verbose_flag}"
 
           if system brew_cmd.to_s
@@ -229,14 +238,8 @@ module Bcu
       { successful: successful_apps, failed: failed_apps }
     end
 
-    def installation_cleanup(app)
-      # Remove the old versions.
-      app[:installed_versions].each do |version|
-        system "rm", "-rf", "#{CASKROOM}/#{app[:token]}/#{Shellwords.escape(version)}" if version != "latest"
-      end
-    end
-
-    def find_outdated_apps(installed, options)
+    # Kept as a separate method to keep `run_process` readable.
+    def find_outdated_apps(installed, options) # rubocop:disable Homebrew/SingleUseMethod
       outdated = []
       state_info = Hash.new("")
 
@@ -254,7 +257,17 @@ module Bcu
           found
         end
 
-        odie(install_empty_message(options.casks)) if installed.empty?
+        if installed.empty?
+          cask = options.casks.first
+          message = if options.casks.length > 1
+            "No casks matching your arguments found."
+          elsif cask.match?(/[*?\[]/)
+            "No Cask matching \"#{cask}\" is installed."
+          else
+            "Cask \"#{cask}\" is not installed."
+          end
+          odie "#{Tty.red}#{message}#{Tty.reset}"
+        end
       end
 
       installed.each do |app|
@@ -281,17 +294,6 @@ module Bcu
       [outdated, state_info, installed]
     end
 
-    def mas_load_outdated
-      result = IO.popen(%w[mas outdated]).read
-      mac_apps = result.split("\n")
-      outdated = {}
-      mac_apps.each do |app|
-        match = parse_mas_app app
-        outdated[match[:name]] = match[:new_version] if match[:new_version]
-      end
-      outdated
-    end
-
     def parse_mas_app(app)
       match = app.strip.split(/^(\d+)\s+(.+?)\s+\((.+)\)$/)
       version_upgrade = match[3].split(" -> ")
@@ -308,18 +310,6 @@ module Bcu
         installed_version: installed_version,
         new_version:       version,
       }
-    end
-
-    def install_empty_message(cask_searched)
-      if cask_searched.length == 1
-        if cask_searched[0].include?("*") || cask_searched[0].include?("?") || cask_searched[0].include?("[")
-          "#{Tty.red}No Cask matching \"#{cask_searched[0]}\" is installed.#{Tty.reset}"
-        else
-          "#{Tty.red}Cask \"#{cask_searched[0]}\" is not installed.#{Tty.reset}"
-        end
-      else
-        "#{Tty.red}No casks matching your arguments found.#{Tty.reset}"
-      end
     end
   end
 end

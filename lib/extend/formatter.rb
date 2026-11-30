@@ -91,10 +91,13 @@ module Formatter
           padding_left = padding / 2
           padding_right = padding - padding_left
           padding_right += gutter if i - 1 != cols
-          output << "#{" " * padding_left}#{string}#{" " * padding_right}"
+          left_spaces = " " * padding_left
+          right_spaces = " " * padding_right
+          output << "#{left_spaces}#{string}#{right_spaces}"
         else
           padding += gutter if i - 1 != cols
-          output << "#{string}#{" " * padding}"
+          spaces = " " * padding
+          output << "#{string}#{spaces}"
         end
       end
       output << "\n"
@@ -104,7 +107,8 @@ module Formatter
         row.each_with_index do |td, i|
           padding = col_widths[i] - td.value.length
           padding += gutter if i - 1 != cols
-          output << "#{Tty.send(td.color)}#{td.value}#{Tty.reset}#{" " * padding}"
+          spaces = " " * padding
+          output << "#{Tty.send(td.color)}#{td.value}#{Tty.reset}#{spaces}"
         end
         output << "\n"
       end
@@ -124,7 +128,8 @@ module Formatter
   def truncate(string, len: 10, suffix: "...")
     return string if string.length <= len
 
-    "#{string[0, len - suffix.length]}#{suffix}"
+    kept_length = len - suffix.length
+    "#{string[0, kept_length]}#{suffix}"
   end
 
   def print_app_table(apps, state_info, options)
@@ -149,7 +154,8 @@ module Formatter
       color, result = formatting_for_app(state_info, app, options).values_at(0, 1)
 
       row = []
-      row << self::TableColumn.new(value: "#{(i+1).to_s.rjust(apps.length.to_s.length)}/#{apps.length}")
+      position = (i + 1).to_s.rjust(apps.length.to_s.length)
+      row << self::TableColumn.new(value: "#{position}/#{apps.length}")
       cask_column_value = app[:mas] ? "#{app[:token]} " : app[:token]
       row << self::TableColumn.new(value: cask_column_value, color:)
       if options.verbose
@@ -188,7 +194,8 @@ module Formatter
 
     pinns.each_with_index do |cask, i|
       row = []
-      row << self::TableColumn.new(value: "#{(i+1).to_s.rjust(pinns.length.to_s.length)}/#{pinns.length}")
+      position = (i + 1).to_s.rjust(pinns.length.to_s.length)
+      row << self::TableColumn.new(value: "#{position}/#{pinns.length}")
       row << self::TableColumn.new(value: cask.token, color: "green")
       row << self::TableColumn.new(value: Cask.current_version(cask.token))
       row << self::TableColumn.new(value: cask.version.to_s, color: "magenta")
