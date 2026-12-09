@@ -11,7 +11,7 @@ module Bcu
         # TODO: If we used deprecated --pin option, the value is not any more in the args
         pin = options.unpin if pin.nil?
 
-        remove_pin_instance pin
+        self.class.remove_pin pin
       end
 
       # Class method to remove a pin - can be called from other classes
@@ -40,12 +40,6 @@ module Bcu
         puts "Unpinned: #{Tty.green}#{cask}#{Tty.reset}"
       end
       private_class_method :run_remove_pin
-
-      private
-
-      def remove_pin_instance(cask)
-        self.class.remove_pin(cask)
-      end
     end
   end
 end
