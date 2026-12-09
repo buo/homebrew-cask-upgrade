@@ -29,7 +29,7 @@ jobs:
       - name: Setup Homebrew Tap
         run: |
             mkdir -p /opt/homebrew/Library/Taps/buo/homebrew-cask-upgrade
-            cp -rf . /opt/homebrew/Library/Taps/buo/homebrew-cask-upgrade
+            cp -Rf . /opt/homebrew/Library/Taps/buo/homebrew-cask-upgrade
             brew trust buo/cask-upgrade
 
       - name: Run Brew Cask Upgrade
@@ -56,7 +56,7 @@ jobs:
       - name: Setup Homebrew Tap
         run: |
           mkdir -p /opt/homebrew/Library/Taps/buo/homebrew-cask-upgrade
-          cp -rf . /opt/homebrew/Library/Taps/buo/homebrew-cask-upgrade
+          cp -Rf . /opt/homebrew/Library/Taps/buo/homebrew-cask-upgrade
           brew trust buo/cask-upgrade
 
       - name: Verify cask is reporting outdated
@@ -92,7 +92,7 @@ jobs:
       - name: Setup Homebrew Tap
         run: |
           mkdir -p /opt/homebrew/Library/Taps/buo/homebrew-cask-upgrade
-          cp -rf . /opt/homebrew/Library/Taps/buo/homebrew-cask-upgrade
+          cp -Rf . /opt/homebrew/Library/Taps/buo/homebrew-cask-upgrade
           brew trust buo/cask-upgrade
 
       - name: Pin google-chrome
@@ -125,7 +125,7 @@ jobs:
       - name: Setup Homebrew Tap
         run: |
           mkdir -p /opt/homebrew/Library/Taps/buo/homebrew-cask-upgrade
-          cp -rf . /opt/homebrew/Library/Taps/buo/homebrew-cask-upgrade
+          cp -Rf . /opt/homebrew/Library/Taps/buo/homebrew-cask-upgrade
           brew trust buo/cask-upgrade
 
       - name: Setup backup file

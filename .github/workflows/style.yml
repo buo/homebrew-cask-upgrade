@@ -36,7 +36,7 @@ jobs:
       - name: Setup Homebrew Tap
         run: |
             mkdir -p /opt/homebrew/Library/Taps/buo/homebrew-cask-upgrade
-            cp -rf . /opt/homebrew/Library/Taps/buo/homebrew-cask-upgrade
+            cp -Rf . /opt/homebrew/Library/Taps/buo/homebrew-cask-upgrade
             brew trust buo/cask-upgrade
 
       - name: Style check
