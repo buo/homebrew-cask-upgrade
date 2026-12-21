@@ -81,8 +81,9 @@ brew cu firefox*
 If the app has the auto update functionality (i.e. they ask you themselves if you want to upgrade them), they are not
 upgraded while running `brew cu` and will display a `PASS` result. If you want to upgrade them, pass the `-a` or `--all` option to include also those kind of apps.
 
-Please note, that if you update the apps using their auto-update functionality, that change will not reflect in the
-`brew cu` script! Tracked version gets only updated, when the app is upgraded through `brew cu --all`.
+On Homebrew versions that support app bundle checks, `brew cu --all` skips eligible self-updating apps
+when Homebrew detects no newer version. The Current column still shows the version recorded in Caskroom,
+which may be older than the installed app. Other casks and older Homebrew versions use the recorded version.
 
 ### Options
 
