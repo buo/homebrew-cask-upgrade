@@ -266,6 +266,12 @@ module Bcu
           outdated.push app
           state_info[app] = "forced to reinstall"
         elsif options.all && !version_latest && app[:auto_updates] && app[:outdated?]
+          # The app may have updated itself since Homebrew recorded its version.
+          cask = app[:cask]
+          if cask.respond_to?(:auto_updates_app?) && cask.auto_updates_app?
+            next unless cask.outdated?(greedy_auto_updates: true)
+          end
+
           outdated.push app
           state_info[app] = "forced to upgrade"
         elsif !version_latest && !app[:auto_updates] && app[:outdated?]
